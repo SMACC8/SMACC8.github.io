@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Indago, IndagoEXIF e Plico</title>
+<meta name="description" content="Tre utility gratuite per Mac: Indago cerca e sistema i file, IndagoEXIF trova e corregge i metadati delle foto senza ricomprimerle, Plico archivia la posta di Apple Mail in PDF.">
+<link rel="icon" href="indago.png">
+<!--
+  DA COMPLETARE PRIMA DI PUBBLICARE (vedi anche lo script in fondo):
+  - DONATE_URL: il link per le donazioni. Finché è vuoto, il pulsante non compare.
+  - CONTACT_EMAIL: l'indirizzo per commenti e problemi. Finché è vuoto, non compare.
+  - Se cambi i file in downloads/, aggiorna nomi, dimensioni e SHA-256 qui sotto.
+  La pagina non carica nulla da altri siti: niente font esterni, statistiche o cookie.
+-->
+<style>
+/* Una sola striscia arcobaleno, la stessa delle icone; il resto è ardesia e carta fredda. */
+:root {
+  --bg: #f3f4f7;
+  --surface: #ffffff;
+  --fg: #1b1e27;
+  --muted: #5a6072;
+  --line: #d9dce5;
+  --action: #1f5fbf;
+  --action-fg: #ffffff;
+  --note: #fff6e0;
+  --note-line: #e8c978;
+  --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --rounded: ui-rounded, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14161c;
+    --surface: #1f222c;
+    --fg: #eef0f5;
+    --muted: #a3a9b8;
+    --line: #333845;
+    --action: #5aa4f5;
+    --action-fg: #0d1420;
+    --note: #2c2719;
+    --note-line: #6d5a26;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 17px/1.55 var(--sans);
+  -webkit-text-size-adjust: 100%;
+}
+html[lang="it"] [data-l="en"], html[lang="en"] [data-l="it"] { display: none !important; }
+.wrap {
+  max-width: 980px;
+  margin-inline: auto;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+}
+.rainbow {
+  height: 6px;
+  background: linear-gradient(90deg, #ff6b6b 0 16.66%, #ffb84d 0 33.33%, #ffe066 0 50%, #5ad17a 0 66.66%, #4dabf7 0 83.33%, #a78bfa 0);
+}
+a { color: var(--action); }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--action); outline-offset: 2px; border-radius: 6px; }
+h1, h2, h3 { font-family: var(--rounded); line-height: 1.15; text-wrap: balance; margin: 0; }
+
+.top { display: flex; justify-content: flex-end; padding-block: 14px 0; }
+.lang { display: flex; gap: 4px; font-size: 14px; }
+.lang button {
+  font: inherit; color: var(--muted); background: none; border: 0; padding: 4px 9px; border-radius: 6px; cursor: pointer;
+}
+html[lang="it"] .lang [data-set="it"], html[lang="en"] .lang [data-set="en"] { color: var(--fg); background: var(--line); font-weight: 600; }
+
+.hero { padding-block: 34px 44px; display: flex; flex-direction: column; gap: 14px; }
+h1 { font-size: clamp(34px, 6vw, 58px); font-weight: 750; letter-spacing: -0.02em; max-width: 17em; }
+.lead { font-size: clamp(18px, 2.3vw, 21px); color: var(--muted); max-width: 36em; margin: 0; }
+
+.apps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 20px; }
+.app {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.app.wide { grid-column: 1 / -1; }
+.more { font-weight: 600; text-decoration: none; }
+.more:hover { text-decoration: underline; }
+.app header { display: flex; align-items: center; gap: 16px; }
+.app img { width: 92px; height: 92px; flex: none; }
+.app h2 { font-size: 29px; font-weight: 720; }
+.tag { margin: 3px 0 0; color: var(--muted); font-size: 16px; line-height: 1.35; }
+.app ul { margin: 0; padding-left: 1.15em; display: flex; flex-direction: column; gap: 7px; flex: 1; }
+.get { display: flex; flex-direction: column; gap: 9px; }
+.button {
+  display: inline-block;
+  background: var(--action);
+  color: var(--action-fg);
+  font-weight: 650;
+  text-decoration: none;
+  text-align: center;
+  padding: 12px 20px;
+  border-radius: 11px;
+}
+.button:hover { filter: brightness(1.08); }
+.facts { font-size: 14px; color: var(--muted); margin: 0; }
+.sha { font: 12px/1.45 var(--mono); color: var(--muted); overflow-wrap: anywhere; margin: 0; }
+
+section.band { padding-block: 46px 0; }
+section.band > h2 { font-size: clamp(25px, 3.4vw, 32px); font-weight: 720; margin-bottom: 12px; }
+section.band > p { max-width: 40em; margin: 0 0 16px; }
+.note {
+  background: var(--note);
+  border: 1px solid var(--note-line);
+  border-radius: 12px;
+  padding: 14px 18px;
+  max-width: 44em;
+  margin: 0 0 22px;
+}
+.risks { border-left: 4px solid #d9534f; padding-left: 20px; }
+.risks .note { border-color: #d9534f; }
+.risks h3 { font-size: 21px; margin: 26px 0 10px; }
+.risks ul { margin: 0; padding-left: 1.15em; display: flex; flex-direction: column; gap: 9px; max-width: 46em; }
+.risks li b { font-family: var(--rounded); }
+.risks .last { margin-top: 24px; font-weight: 650; max-width: 46em; }
+.systems { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 28px; }
+.systems h3 { font-size: 19px; margin-bottom: 8px; }
+.systems ol { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 7px; }
+kbd { font: 600 0.9em var(--sans); white-space: nowrap; }
+
+.promises { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 12px 32px; margin: 0; padding: 0; list-style: none; }
+.promises b { display: block; font-family: var(--rounded); }
+.promises span { color: var(--muted); }
+
+.donate { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+.donate p { margin: 0; max-width: 34em; flex: 1 1 280px; }
+
+footer { margin-top: 56px; border-top: 1px solid var(--line); padding-block: 22px 40px; color: var(--muted); font-size: 14px; }
+footer p { margin: 0 0 7px; max-width: 58em; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="rainbow"></div>
+<div class="wrap">
+  <div class="top">
+    <div class="lang" role="group" aria-label="Lingua / Language">
+      <button type="button" data-set="it">Italiano</button>
+      <button type="button" data-set="en">English</button>
+    </div>
+  </div>
+
+  <div class="hero">
+    <h1 data-l="it">Tre app per il Mac: per i file, per le foto, per la posta.</h1>
+    <h1 data-l="en">Three Mac apps: for your files, your photos and your mail.</h1>
+    <p class="lead" data-l="it">Gratuite, senza iscrizione. Nulla di ciò che analizzano esce dal tuo Mac.</p>
+    <p class="lead" data-l="en">Free, no sign-up. Nothing they analyze leaves your Mac.</p>
+  </div>
+
+  <div class="apps">
+    <article class="app">
+      <header>
+        <img src="indago.png" width="92" height="92" alt="">
+        <div>
+          <h2>Indago</h2>
+          <p class="tag" data-l="it">Cerca, ordina e sistema i file.</p>
+          <p class="tag" data-l="en">Find, sort and tidy up your files.</p>
+        </div>
+      </header>
+      <ul data-l="it">
+        <li>Due cartelle affiancate per copiare, spostare, confrontare, comprimere e proteggere con password, anche da tastiera.</li>
+        <li>Cerca per nome, percorso, contenuto, date, tag e dati delle foto.</li>
+        <li>Trova i doppioni, mostra dove finisce lo spazio sul disco e pulisce le cache delle app.</li>
+        <li>Modifica le Info, rinomina in blocco, copia e sposta.</li>
+      </ul>
+      <ul data-l="en">
+        <li>Two folders side by side to copy, move, compare, compress and password-protect, also from the keyboard.</li>
+        <li>Search by name, path, content, dates, tags and photo data.</li>
+        <li>Find duplicates, see where your disk space goes and clean app caches.</li>
+        <li>Edit Get Info details, batch rename, copy and move.</li>
+      </ul>
+      <a class="more" href="indago.html"><span data-l="it">Schermate e dettagli →</span><span data-l="en">Screenshots and details →</span></a>
+      <div class="get">
+        <a class="button" href="downloads/Indago-1.6.1.dmg.zip">
+          <span data-l="it">Scarica Indago 1.6.1</span><span data-l="en">Download Indago 1.6.1</span>
+        </a>
+        <p class="facts" data-l="it">9,2 MB · macOS 13 o successivo · Intel e chip Apple</p>
+        <p class="facts" data-l="en">9.2 MB · macOS 13 or later · Intel and Apple silicon</p>
+        <p class="sha">SHA-256 4dba47c8f04577315267f19e72c42996a33e3c5adf433d180b3d1accec754b06</p>
+      </div>
+    </article>
+
+    <article class="app">
+      <header>
+        <img src="indagoexif.png" width="92" height="92" alt="">
+        <div>
+          <h2>IndagoEXIF</h2>
+          <p class="tag" data-l="it">Trova e corregge i metadati delle foto, senza ricomprimerle.</p>
+          <p class="tag" data-l="en">Finds and fixes photo metadata, without recompressing.</p>
+        </div>
+      </header>
+      <ul data-l="it">
+        <li>Cerca con qualsiasi campo: fotocamera, obiettivo, diaframma, ISO, data, GPS.</li>
+        <li>Cerca per toni e contenuto: bianco e nero, low key, ritratti, mare. Trova anche le foto simili.</li>
+        <li>Corregge data e posizione, scrive autore e descrizione, rinomina con la data di scatto.</li>
+        <li>Toglie posizione e numeri di serie prima di condividere.</li>
+        <li>Scegli le foto con i tasti 1, 2, 3, poi copiale, spostale per anno e mese o metti le scartate nel Cestino.</li>
+        <li>Sistema ritaglio, rotazione e toni nel Tavolo (contagocce, luci e ombre, rimozione foschia, nitidezza…), una foto o tutte insieme, ed esporta copie nuove: gli originali non si toccano.</li>
+        <li>Mostra le foto nel tempo, per fotocamera e per sessione di scatto.</li>
+        <li>Esporta un catalogo da aprire con qualsiasi browser: miniature, Timeline e mappa.</li>
+      </ul>
+      <ul data-l="en">
+        <li>Search with any field: camera, lens, aperture, ISO, date, GPS.</li>
+        <li>Search by tones and content: black and white, low key, portraits, sea. Find similar photos too.</li>
+        <li>Fix date and location, write author and caption, rename with the date taken.</li>
+        <li>Remove location and serial numbers before sharing.</li>
+        <li>Pick photos with the keys 1, 2, 3, then copy them, move them by year and month or trash the rejects.</li>
+        <li>Fix crop, rotation and tones on the Work Table (eyedropper, highlights and shadows, dehaze, sharpness…), one photo or all together, and export new copies: the originals are never changed.</li>
+        <li>Shows your photos over time, by camera and by photo session.</li>
+        <li>Export a catalog to open with any browser: thumbnails, Timeline and map.</li>
+      </ul>
+      <a class="more" href="indagoexif.html"><span data-l="it">Schermate e dettagli →</span><span data-l="en">Screenshots and details →</span></a>
+      <div class="get">
+        <a class="button" href="downloads/IndagoEXIF-1.8.2.dmg.zip">
+          <span data-l="it">Scarica IndagoEXIF 1.8.2</span><span data-l="en">Download IndagoEXIF 1.8.2</span>
+        </a>
+        <p class="facts" data-l="it">9,2 MB · macOS 13 o successivo · Intel e chip Apple</p>
+        <p class="facts" data-l="en">9.2 MB · macOS 13 or later · Intel and Apple silicon</p>
+        <p class="sha">SHA-256 ee4bb28e88b086d61c44f5e72bf598ac392904d56bdee7fad88b6c66689ffd14</p>
+      </div>
+    </article>
+
+    <article class="app wide">
+      <header>
+        <img src="plico.png" width="92" height="92" alt="">
+        <div>
+          <h2>Plico</h2>
+          <p class="tag" data-l="it">Archivia la posta di Apple Mail: ogni mail diventa un PDF.</p>
+          <p class="tag" data-l="en">Archives your Apple Mail: each message becomes a PDF.</p>
+        </div>
+      </header>
+      <ul data-l="it">
+        <li>Una mail = un PDF, con gli allegati in una cartella accanto, anche su un disco esterno o un NAS.</li>
+        <li>Scegli account e cartelle, filtra per periodo e per persone (nomi, indirizzi, domini).</li>
+        <li>Esportando di nuovo nella stessa cartella aggiunge solo le mail nuove. Puoi mettere in pausa e riprendere.</li>
+        <li>Avvisa degli allegati che Mail non ha ancora scaricato e scrive un rapporto di ogni esportazione.</li>
+      </ul>
+      <ul data-l="en">
+        <li>One message = one PDF, with its attachments in a folder beside it, even on an external drive or a NAS.</li>
+        <li>Choose accounts and folders, filter by period and by people (names, addresses, domains).</li>
+        <li>Exporting again to the same folder adds only the new messages. You can pause and resume.</li>
+        <li>Warns about attachments Mail hasn't downloaded yet and writes a report of every export.</li>
+      </ul>
+      <a class="more" href="plico.html"><span data-l="it">Schermate e dettagli →</span><span data-l="en">Screenshots and details →</span></a>
+      <div class="get">
+        <a class="button" href="downloads/Plico-1.0.1.dmg.zip">
+          <span data-l="it">Scarica Plico 1.0.1</span><span data-l="en">Download Plico 1.0.1</span>
+        </a>
+        <p class="facts" data-l="it">2,0 MB · macOS 13 o successivo · Intel e chip Apple</p>
+        <p class="facts" data-l="en">2.0 MB · macOS 13 or later · Intel and Apple silicon</p>
+        <p class="sha">SHA-256 9c52291481ade667946d9b48f8851525ed27f4df515f81a13ab0418806792bc2</p>
+      </div>
+    </article>
+  </div>
+
+  <section class="band" id="rischi">
+    <h2 data-l="it">Prima di usarle</h2>
+    <h2 data-l="en">Before you use them</h2>
+    <p class="note" data-l="it">Indago e IndagoEXIF lavorano davvero sui tuoi file: spostano, rinominano, mettono nel Cestino e riscrivono. Fai un backup con Time Machine e provale prima su copie. <a href="rischi.html">Leggi i rischi nel dettaglio</a>.</p>
+    <p class="note" data-l="en">Indago and IndagoEXIF really work on your files: they move, rename, trash and rewrite. Make a Time Machine backup and try them on copies first. <a href="rischi.html">Read the risks in detail</a>.</p>
+  </section>
+
+  <section class="band" id="primo-avvio">
+    <h2 data-l="it">La prima volta che la apri</h2>
+    <h2 data-l="en">The first time you open it</h2>
+    <p class="note" data-l="it">Queste versioni non sono ancora firmate da Apple, quindi macOS le blocca al primo avvio e avvisa che non può verificare lo sviluppatore. Serve un passaggio in più, una volta sola. Fallo solo se hai scaricato l'app da questa pagina.</p>
+    <p class="note" data-l="en">These versions are not signed by Apple yet, so macOS blocks them on first launch and warns that it cannot verify the developer. It takes one extra step, once. Only do this if you downloaded the app from this page.</p>
+
+    <p data-l="it">Apri lo zip, apri il DMG e trascina l'app in Applicazioni. Poi:</p>
+    <p data-l="en">Open the zip, open the DMG and drag the app to Applications. Then:</p>
+
+    <div class="systems">
+      <div>
+        <h3 data-l="it">macOS 15 Sequoia o successivo</h3>
+        <h3 data-l="en">macOS 15 Sequoia or later</h3>
+        <ol data-l="it">
+          <li>Apri l'app: verrà bloccata. Chiudi l'avviso.</li>
+          <li>Vai in <kbd>Impostazioni di Sistema</kbd> → <kbd>Privacy e sicurezza</kbd>.</li>
+          <li>In fondo alla pagina premi <kbd>Apri comunque</kbd> e conferma.</li>
+        </ol>
+        <ol data-l="en">
+          <li>Open the app: it will be blocked. Close the warning.</li>
+          <li>Go to <kbd>System Settings</kbd> → <kbd>Privacy &amp; Security</kbd>.</li>
+          <li>At the bottom of the page click <kbd>Open Anyway</kbd> and confirm.</li>
+        </ol>
+      </div>
+      <div>
+        <h3 data-l="it">macOS 13 Ventura o 14 Sonoma</h3>
+        <h3 data-l="en">macOS 13 Ventura or 14 Sonoma</h3>
+        <ol data-l="it">
+          <li>In Applicazioni fai clic destro (o Ctrl-clic) sull'app.</li>
+          <li>Scegli <kbd>Apri</kbd>.</li>
+          <li>Premi di nuovo <kbd>Apri</kbd> nella finestra che compare.</li>
+        </ol>
+        <ol data-l="en">
+          <li>In Applications, right-click (or Control-click) the app.</li>
+          <li>Choose <kbd>Open</kbd>.</li>
+          <li>Click <kbd>Open</kbd> again in the window that appears.</li>
+        </ol>
+      </div>
+    </div>
+    <p class="note" data-l="it"><b>Plico</b> deve leggere la posta di Mail: la prima volta ti chiede l'<kbd>Accesso completo al disco</kbd>. Vai in <kbd>Impostazioni di Sistema</kbd> → <kbd>Privacy e sicurezza</kbd> → <kbd>Accesso completo al disco</kbd>, attiva Plico, poi torna in Plico e premi <kbd>Ricontrolla</kbd>.</p>
+    <p class="note" data-l="en"><b>Plico</b> needs to read your Mail messages: the first time it asks for <kbd>Full Disk Access</kbd>. Go to <kbd>System Settings</kbd> → <kbd>Privacy &amp; Security</kbd> → <kbd>Full Disk Access</kbd>, turn on Plico, then go back to Plico and press <kbd>Check Again</kbd>.</p>
+  </section>
+
+  <section class="band">
+    <h2 data-l="it">Cosa non fanno</h2>
+    <h2 data-l="en">What they don't do</h2>
+    <ul class="promises" data-l="it">
+      <li><b>Non cancellano per sempre</b><span>Ciò che togli va nel Cestino, e dal Giornale puoi annullare.</span></li>
+      <li><b>Non agiscono senza dirtelo</b><span>Prima di ogni modifica vedi un'anteprima e confermi.</span></li>
+      <li><b>Non ricomprimono le foto</b><span>IndagoEXIF riscrive solo i metadati: i pixel restano identici. I RAW si leggono ma non si modificano.</span></li>
+      <li><b>Non inviano le tue foto</b><span>L'analisi di toni e contenuto avviene tutta sul tuo Mac.</span></li>
+      <li><b>Non toccano la posta</b><span>Plico legge soltanto: in Mail non cambia, non sposta e non cancella nulla. E non manda niente in rete.</span></li>
+    </ul>
+    <ul class="promises" data-l="en">
+      <li><b>They don't delete for good</b><span>What you remove goes to the Trash, and you can undo from the Journal.</span></li>
+      <li><b>They don't act without telling you</b><span>Before every change you see a preview and confirm.</span></li>
+      <li><b>They don't recompress photos</b><span>IndagoEXIF rewrites only the metadata: pixels stay identical. RAW files can be read but not changed.</span></li>
+      <li><b>They don't send your photos</b><span>Tone and content analysis happens entirely on your Mac.</span></li>
+      <li><b>They don't touch your mail</b><span>Plico only reads: it never changes, moves or deletes anything in Mail. And it sends nothing over the network.</span></li>
+    </ul>
+  </section>
+
+  <section class="band">
+    <h2 data-l="it">Gratis, con donazione libera</h2>
+    <h2 data-l="en">Free, with optional donations</h2>
+    <div class="donate">
+      <p data-l="it">Puoi usarle senza pagare e senza iscriverti. Se ti fanno risparmiare tempo, una donazione aiuta a farle crescere.</p>
+      <p data-l="en">You can use them without paying or signing up. If they save you time, a donation helps them grow.</p>
+      <a class="button" id="donate" hidden>
+        <span data-l="it">Fai una donazione</span><span data-l="en">Make a donation</span>
+      </a>
+    </div>
+  </section>
+
+  <footer>
+    <p data-l="it">Conviene provarle prima su copie e avere un backup (Time Machine). Il software è fornito così com'è, senza garanzie.</p>
+    <p data-l="en">Try them on copies first and keep a backup (Time Machine). The software is provided as is, without warranty.</p>
+    <p id="contact" hidden>
+      <span data-l="it">Commenti e problemi:</span><span data-l="en">Comments and problems:</span>
+      <a id="contact-link"></a>
+    </p>
+    <p><a href="rischi.html"><span data-l="it">Rischi</span><span data-l="en">Risks</span></a></p>
+    <p>© 2026 Sergio Moro</p>
+  </footer>
+</div>
+
+<script>
+  // Da completare prima di pubblicare: finché sono vuoti, pulsante e contatto non compaiono.
+  const DONATE_URL = "";
+  // In due pezzi: chi raccoglie indirizzi per lo spam legge le pagine, non esegue il codice.
+  const CONTACT_EMAIL = ["sergiomoro.geo", "gmail.com"].join("@");
+
+  if (DONATE_URL && document.getElementById("donate")) {
+    const donate = document.getElementById("donate");
+    donate.href = DONATE_URL;
+    donate.hidden = false;
+  }
+  if (CONTACT_EMAIL && document.getElementById("contact")) {
+    const link = document.getElementById("contact-link");
+    link.href = "mailto:" + CONTACT_EMAIL;
+    link.textContent = CONTACT_EMAIL;
+    document.getElementById("contact").hidden = false;
+  }
+
+  // Lingua: quella scelta, altrimenti italiano per chi ha il browser in italiano e inglese per gli altri.
+  function setLanguage(lang) {
+    document.documentElement.lang = lang;
+    try { localStorage.setItem("lang", lang); } catch (e) {}
+  }
+  let saved = null;
+  try { saved = localStorage.getItem("lang"); } catch (e) {}
+  setLanguage(saved || ((navigator.language || "it").toLowerCase().startsWith("it") ? "it" : "en"));
+  document.querySelectorAll("[data-set]").forEach(function (button) {
+    button.addEventListener("click", function () { setLanguage(button.dataset.set); });
+  });
+</script>
+</body>
+</html>
