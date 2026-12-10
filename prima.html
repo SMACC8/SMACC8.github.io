@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Prima</title>
+<meta name="description" content="Quattro utility gratuite per Mac: Indago cerca e sistema i file, IndagoEXIF trova e corregge i metadati delle foto senza ricomprimerle, Plico archivia la posta di Apple Mail in PDF, Prima mostra immagini e PDF al posto di Anteprima.">
+<link rel="icon" href="prima.png">
+<!--
+  DA COMPLETARE PRIMA DI PUBBLICARE (vedi anche lo script in fondo):
+  - DONATE_URL: il link per le donazioni. Finché è vuoto, il pulsante non compare.
+  - CONTACT_EMAIL: l'indirizzo per commenti e problemi. Finché è vuoto, non compare.
+  - Se cambi i file in downloads/, aggiorna nomi, dimensioni e SHA-256 qui sotto.
+  La pagina non carica nulla da altri siti: niente font esterni, statistiche o cookie.
+-->
+<style>
+/* Una sola striscia arcobaleno, la stessa delle icone; il resto è ardesia e carta fredda. */
+:root {
+  --bg: #f3f4f7;
+  --surface: #ffffff;
+  --fg: #1b1e27;
+  --muted: #5a6072;
+  --line: #d9dce5;
+  --action: #1f5fbf;
+  --action-fg: #ffffff;
+  --note: #fff6e0;
+  --note-line: #e8c978;
+  --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --rounded: ui-rounded, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14161c;
+    --surface: #1f222c;
+    --fg: #eef0f5;
+    --muted: #a3a9b8;
+    --line: #333845;
+    --action: #5aa4f5;
+    --action-fg: #0d1420;
+    --note: #2c2719;
+    --note-line: #6d5a26;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 17px/1.55 var(--sans);
+  -webkit-text-size-adjust: 100%;
+}
+html[lang="it"] [data-l="en"], html[lang="en"] [data-l="it"] { display: none !important; }
+.wrap {
+  max-width: 980px;
+  margin-inline: auto;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+}
+.rainbow {
+  height: 6px;
+  background: linear-gradient(90deg, #ff6b6b 0 16.66%, #ffb84d 0 33.33%, #ffe066 0 50%, #5ad17a 0 66.66%, #4dabf7 0 83.33%, #a78bfa 0);
+}
+a { color: var(--action); }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--action); outline-offset: 2px; border-radius: 6px; }
+h1, h2, h3 { font-family: var(--rounded); line-height: 1.15; text-wrap: balance; margin: 0; }
+
+.top { display: flex; justify-content: flex-end; padding-block: 14px 0; }
+.lang { display: flex; gap: 4px; font-size: 14px; }
+.lang button {
+  font: inherit; color: var(--muted); background: none; border: 0; padding: 4px 9px; border-radius: 6px; cursor: pointer;
+}
+html[lang="it"] .lang [data-set="it"], html[lang="en"] .lang [data-set="en"] { color: var(--fg); background: var(--line); font-weight: 600; }
+
+.hero { padding-block: 34px 44px; display: flex; flex-direction: column; gap: 14px; }
+h1 { font-size: clamp(34px, 6vw, 58px); font-weight: 750; letter-spacing: -0.02em; max-width: 17em; }
+.lead { font-size: clamp(18px, 2.3vw, 21px); color: var(--muted); max-width: 36em; margin: 0; }
+
+.apps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 20px; }
+.app {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.app.wide { grid-column: 1 / -1; }
+.app header { display: flex; align-items: center; gap: 16px; }
+.app img { width: 92px; height: 92px; flex: none; }
+.app h2 { font-size: 29px; font-weight: 720; }
+.tag { margin: 3px 0 0; color: var(--muted); font-size: 16px; line-height: 1.35; }
+.app ul { margin: 0; padding-left: 1.15em; display: flex; flex-direction: column; gap: 7px; flex: 1; }
+.get { display: flex; flex-direction: column; gap: 9px; }
+.button {
+  display: inline-block;
+  background: var(--action);
+  color: var(--action-fg);
+  font-weight: 650;
+  text-decoration: none;
+  text-align: center;
+  padding: 12px 20px;
+  border-radius: 11px;
+}
+.button:hover { filter: brightness(1.08); }
+.facts { font-size: 14px; color: var(--muted); margin: 0; }
+.sha { font: 12px/1.45 var(--mono); color: var(--muted); overflow-wrap: anywhere; margin: 0; }
+
+section.band { padding-block: 46px 0; }
+section.band > h2 { font-size: clamp(25px, 3.4vw, 32px); font-weight: 720; margin-bottom: 12px; }
+section.band > p { max-width: 40em; margin: 0 0 16px; }
+.note {
+  background: var(--note);
+  border: 1px solid var(--note-line);
+  border-radius: 12px;
+  padding: 14px 18px;
+  max-width: 44em;
+  margin: 0 0 22px;
+}
+.risks { border-left: 4px solid #d9534f; padding-left: 20px; }
+.risks .note { border-color: #d9534f; }
+.risks h3 { font-size: 21px; margin: 26px 0 10px; }
+.risks ul { margin: 0; padding-left: 1.15em; display: flex; flex-direction: column; gap: 9px; max-width: 46em; }
+.risks li b { font-family: var(--rounded); }
+.risks .last { margin-top: 24px; font-weight: 650; max-width: 46em; }
+.systems { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 28px; }
+.systems h3 { font-size: 19px; margin-bottom: 8px; }
+.systems ol { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 7px; }
+kbd { font: 600 0.9em var(--sans); white-space: nowrap; }
+
+.promises { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 12px 32px; margin: 0; padding: 0; list-style: none; }
+.promises b { display: block; font-family: var(--rounded); }
+.promises span { color: var(--muted); }
+
+.donate { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+.donate p { margin: 0; max-width: 34em; flex: 1 1 280px; }
+
+footer { margin-top: 56px; border-top: 1px solid var(--line); padding-block: 22px 40px; color: var(--muted); font-size: 14px; }
+footer p { margin: 0 0 7px; max-width: 58em; }
+[hidden] { display: none !important; }
+
+/* Pagina di un'app */
+.top { justify-content: space-between; align-items: center; }
+.back { display: inline-block; margin-top: 4px; font-size: 15px; }
+.apphero { display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: center; padding-block: 28px 8px; }
+.apphero img { width: 128px; height: 128px; }
+.apphero h1 { font-size: clamp(36px, 6vw, 56px); margin: 0; }
+.apphero .lead { margin-top: 6px; }
+.getrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 22px; }
+.getrow .facts a { color: inherit; }
+.shots { display: flex; flex-direction: column; gap: 56px; padding-top: 48px; }
+.shot { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 32px; align-items: center; }
+.shot:nth-child(even) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+.shot:nth-child(even) .frame { order: 2; }
+.shot h3 { font-size: 24px; font-weight: 720; margin: 0 0 8px; }
+.shot p { margin: 0 0 8px; color: var(--muted); }
+.shot kbd { color: var(--fg); }
+@media (max-width: 760px) {
+  .shot, .shot:nth-child(even) { grid-template-columns: 1fr; gap: 16px; }
+  .shot:nth-child(even) .frame { order: 0; }
+  .apphero { grid-template-columns: 1fr; }
+  .apphero img { width: 96px; height: 96px; }
+}
+/* Schermate vere (fatte dalle app stesse con dati di prova: Indago/scripts/demo-app.sh) */
+.frame.real { border: 0; background: none; border-radius: 9px; }
+.frame.real a, .frame.paper a { display: block; cursor: zoom-in; }
+.frame.real img { display: block; width: 100%; height: auto; }
+.frame.paper { border-radius: 4px; background: #fff; }
+.frame.paper img { display: block; width: 100%; height: auto; }
+.finder { font: 13px/1.25 var(--sans); }
+.finder .bar b { flex: 1; text-align: center; font-weight: 600; font-size: 13px; margin-right: 50px; }
+.finder ul { list-style: none; margin: 0; padding: 0 0 0 18px; }
+.finder > ul { padding: 8px 12px 12px; }
+.finder li { padding: 3px 0 3px 22px; position: relative; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.finder li::before { content: ""; position: absolute; left: 4px; top: 5px; width: 14px; height: 11px; border-radius: 2px; }
+.finder li.d::before { background: #6cb4f5; }
+.finder li.f::before { background: #e5534b; width: 11px; height: 13px; top: 4px; left: 5px; }
+.finder li.i::before { background: linear-gradient(#58a0dc, #1f6aa5); width: 13px; height: 11px; }
+.finder li.d.open > ul { margin-left: -18px; padding-left: 36px; }
+/* Barra della finestra disegnata (Finder) */
+.frame { border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: var(--surface);
+  box-shadow: 0 18px 40px -18px rgba(20, 24, 40, 0.35); }
+.frame .bar { height: 26px; display: flex; gap: 7px; align-items: center; padding-left: 11px; border-bottom: 1px solid var(--line); }
+.frame .bar i { width: 11px; height: 11px; border-radius: 50%; background: var(--line); }
+.frame .bar i:nth-child(1) { background: #ff5f57; } .frame .bar i:nth-child(2) { background: #febc2e; } .frame .bar i:nth-child(3) { background: #28c840; }
+.frame .ph { aspect-ratio: 16 / 10; display: grid; place-items: center; text-align: center; padding: 20px;
+  color: var(--muted); font: 600 15px/1.4 var(--sans);
+  background: repeating-linear-gradient(135deg, transparent 0 14px, color-mix(in srgb, var(--line) 45%, transparent) 14px 15px); }
+.frame .ph small { display: block; font-weight: 400; margin-top: 4px; }
+.mock { background: #fff3c4; color: #5c4700; border: 1px dashed #c9a227; border-radius: 10px; padding: 10px 14px; font-size: 14px; margin-top: 18px; }
+.bottom { display: flex; flex-wrap: wrap; gap: 32px; }
+.bottom > div { flex: 1 1 300px; }
+.bottom ul { margin: 0; padding-left: 1.15em; display: flex; flex-direction: column; gap: 7px; }
+</style>
+</head>
+<body>
+<div class="rainbow"></div>
+<div class="wrap">
+  <div class="top">
+    <a class="back" href="index.html"><span data-l="it">← Tutte le app</span><span data-l="en">← All apps</span></a>
+    <div class="lang" role="group" aria-label="Lingua / Language">
+      <button type="button" data-set="it">Italiano</button>
+      <button type="button" data-set="en">English</button>
+    </div>
+  </div>
+
+  <div class="apphero">
+    <img src="prima.png" alt="">
+    <div>
+      <h1>Prima</h1>
+      <p class="lead" data-l="it">Guarda immagini e PDF al posto di Anteprima: leggera, veloce, con lo zoom fluido anche sulle foto più grandi. Mostra soltanto, non modifica mai i file.</p>
+      <p class="lead" data-l="en">View images and PDFs instead of Preview: light, fast, with smooth zoom even on the largest photos. It only shows, it never changes your files. The interface is in Italian.</p>
+      <div class="getrow">
+        <a class="button" href="downloads/Prima-1.0.dmg.zip"><span data-l="it">Scarica Prima 1.0</span><span data-l="en">Download Prima 1.0</span></a>
+        <p class="facts" data-l="it">1,1 MB · macOS 13 o successivo · Intel e chip Apple · <a href="rischi.html">Rischi</a></p>
+        <p class="facts" data-l="en">1.1 MB · macOS 13 or later · Intel and Apple silicon · <a href="rischi.html">Risks</a></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="shots">
+    <div class="shot">
+      <div class="frame real"><a data-l="it" href="shots/it/prima-foto.jpg" title="Ingrandisci"><img src="shots/it/prima-foto.jpg" alt="Più foto aperte, con le miniature a sinistra" width="1600" height="1000" loading="lazy"></a><a data-l="en" href="shots/en/prima-foto.jpg" title="Enlarge"><img src="shots/en/prima-foto.jpg" alt="Several photos open, with thumbnails on the left" width="1600" height="1000" loading="lazy"></a></div>
+      <div>
+        <h3 data-l="it">Le foto, una dopo l&#39;altra</h3><h3 data-l="en">Your photos, one after another</h3>
+        <p data-l="it">Apri più foto insieme e le trovi in miniatura a sinistra; le frecce <kbd>←</kbd> <kbd>→</kbd> passano alla successiva. Con una foto sola scorrono quelle della sua cartella. Trascina altri file sulla finestra per aggiungerli.</p><p data-l="en">Open several photos at once and they appear as thumbnails on the left; the <kbd>←</kbd> <kbd>→</kbd> arrows move to the next one. With a single photo they browse its folder. Drag more files onto the window to add them.</p>
+      </div>
+    </div>
+    <div class="shot">
+      <div class="frame real"><a data-l="it" href="shots/it/prima-info.jpg" title="Ingrandisci"><img src="shots/it/prima-info.jpg" alt="Il pannello con i dati EXIF della foto" width="1600" height="1000" loading="lazy"></a><a data-l="en" href="shots/en/prima-info.jpg" title="Enlarge"><img src="shots/en/prima-info.jpg" alt="The panel with the photo&#39;s EXIF data" width="1600" height="1000" loading="lazy"></a></div>
+      <div>
+        <h3 data-l="it">I dati dello scatto</h3><h3 data-l="en">The shooting details</h3>
+        <p data-l="it">Con <kbd>⌘I</kbd> si apre il pannello informazioni: fotocamera, obiettivo, diaframma, tempo, ISO, data e posizione, scritti come li scriverebbe un fotografo. I RAW che il Mac sa leggere si aprono come le altre foto.</p><p data-l="en">Press <kbd>⌘I</kbd> for the info panel: camera, lens, aperture, shutter speed, ISO, date and location, written the way a photographer would. The RAW formats your Mac can read open like any other photo.</p>
+      </div>
+    </div>
+    <div class="shot">
+      <div class="frame real"><a data-l="it" href="shots/it/prima-selezione.jpg" title="Ingrandisci"><img src="shots/it/prima-selezione.jpg" alt="Un&#39;area selezionata della foto, pronta da copiare" width="1600" height="1000" loading="lazy"></a><a data-l="en" href="shots/en/prima-selezione.jpg" title="Enlarge"><img src="shots/en/prima-selezione.jpg" alt="A selected area of the photo, ready to copy" width="1600" height="1000" loading="lazy"></a></div>
+      <div>
+        <h3 data-l="it">Zoom e selezione</h3><h3 data-l="en">Zoom and selection</h3>
+        <p data-l="it">Rotella del mouse o pizzico per lo zoom centrato sul cursore, un rettangolo per ingrandire un dettaglio, doppio clic per passare da &quot;adatta&quot; al 100%. Con <kbd>Option</kbd> + trascina selezioni un&#39;area e <kbd>⌘C</kbd> la copia alla piena risoluzione.</p><p data-l="en">Mouse wheel or pinch to zoom around the pointer, a rectangle to zoom into a detail, double-click to switch between &quot;fit&quot; and 100%. <kbd>Option</kbd> + drag selects an area and <kbd>⌘C</kbd> copies it at full resolution.</p>
+      </div>
+    </div>
+    <div class="shot">
+      <div class="frame real"><a data-l="it" href="shots/it/prima-pdf.jpg" title="Ingrandisci"><img src="shots/it/prima-pdf.jpg" alt="Un PDF con il testo selezionato" width="1600" height="1000" loading="lazy"></a><a data-l="en" href="shots/en/prima-pdf.jpg" title="Enlarge"><img src="shots/en/prima-pdf.jpg" alt="A PDF with selected text" width="1600" height="1000" loading="lazy"></a></div>
+      <div>
+        <h3 data-l="it">Anche i PDF</h3><h3 data-l="en">PDFs too</h3>
+        <p data-l="it">Le pagine si sfogliano con gli stessi comandi delle foto, con le miniature a sinistra. Con <kbd>⌘</kbd> + trascina selezioni il testo e lo copi.</p><p data-l="en">Pages are browsed with the same controls as photos, with thumbnails on the left. <kbd>⌘</kbd> + drag selects text so you can copy it.</p>
+      </div>
+    </div>
+  </div>
+
+  <section class="band">
+    <div class="bottom">
+      <div>
+        <h2 data-l="it">E poi</h2><h2 data-l="en">And also</h2>
+        <ul data-l="it">
+          <li>JPEG, HEIC, PNG, TIFF, GIF, BMP, WebP, RAW e PDF; l&#39;orientamento delle foto è sempre quello giusto.</li>
+          <li>Barra spaziatrice tenuta + trascina per spostarti con la manina.</li>
+          <li>Trascina file o cartelle sull&#39;icona di Prima per aprirli.</li>
+          <li>Dal menu Prima la scegli come app predefinita per immagini e PDF.</li>
+        </ul>
+        <ul data-l="en">
+          <li>JPEG, HEIC, PNG, TIFF, GIF, BMP, WebP, RAW and PDF; photos are always the right way up.</li>
+          <li>Hold the space bar and drag to pan with the hand.</li>
+          <li>Drag files or folders onto Prima&#39;s icon to open them.</li>
+          <li>From the Prima menu you can make it the default app for images and PDFs.</li>
+        </ul>
+      </div>
+      <div>
+        <h2 data-l="it">Prima di usarla</h2><h2 data-l="en">Before you use it</h2>
+        <p data-l="it">La prima volta macOS la blocca perché non è firmata da Apple: <a href="index.html#primo-avvio">ecco come aprirla</a>. Quando scorri le foto di Scrivania, Documenti o Download, macOS chiede il permesso di leggere la cartella: premi <kbd>Consenti</kbd>.</p>
+        <p data-l="en">The first time macOS blocks it because it isn&#39;t signed by Apple: <a href="index.html#primo-avvio">here&#39;s how to open it</a>. When you browse the photos in Desktop, Documents or Downloads, macOS asks for permission to read the folder: press <kbd>Allow</kbd>.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p data-l="it">Il software è fornito così com'è, senza garanzie.</p>
+    <p data-l="en">The software is provided as is, without warranty.</p>
+    <p><a href="rischi.html"><span data-l="it">Rischi</span><span data-l="en">Risks</span></a></p>
+    <p>© 2026 Sergio Moro</p>
+  </footer>
+</div>
+
+<script>
+  // Da completare prima di pubblicare: finché sono vuoti, pulsante e contatto non compaiono.
+  const DONATE_URL = "https://paypal.me/indagoapps";
+  // In due pezzi: chi raccoglie indirizzi per lo spam legge le pagine, non esegue il codice.
+  const CONTACT_EMAIL = ["sergiomoro.geo", "gmail.com"].join("@");
+
+  if (DONATE_URL && document.getElementById("donate")) {
+    const donate = document.getElementById("donate");
+    donate.href = DONATE_URL;
+    donate.hidden = false;
+  }
+  if (CONTACT_EMAIL && document.getElementById("contact")) {
+    const link = document.getElementById("contact-link");
+    link.href = "mailto:" + CONTACT_EMAIL;
+    link.textContent = CONTACT_EMAIL;
+    document.getElementById("contact").hidden = false;
+  }
+
+  // Lingua: quella scelta, altrimenti italiano per chi ha il browser in italiano e inglese per gli altri.
+  function setLanguage(lang) {
+    document.documentElement.lang = lang;
+    try { localStorage.setItem("lang", lang); } catch (e) {}
+  }
+  let saved = null;
+  try { saved = localStorage.getItem("lang"); } catch (e) {}
+  setLanguage(saved || ((navigator.language || "it").toLowerCase().startsWith("it") ? "it" : "en"));
+  document.querySelectorAll("[data-set]").forEach(function (button) {
+    button.addEventListener("click", function () { setLanguage(button.dataset.set); });
+  });
+</script>
+</body>
+</html>
